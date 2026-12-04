@@ -1,0 +1,74 @@
+name: Build Doongi for iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-iphone.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: doongi-iphone-build
+  cancel-in-progress: true
+
+jobs:
+  build-iphone:
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      FLUTTER_VERSION: '3.50.0'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Flutter and Xcode
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          git clone --depth 1 --single-branch --branch "$FLUTTER_VERSION" \
+            https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+
+      - name: Check the shared app
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get --enforce-lockfile
+          flutter analyze lib test
+          flutter test
+
+      - name: Build for physical iPhones
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build ios --release --flavor offline --no-codesign --no-pub
+
+      - name: Package the unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          app="build/ios/iphoneos/Runner.app"
+          test -f "$app/Info.plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")" = "iPhoneOS"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
+          xcrun lipo -verify_arch arm64 "$app/$executable"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
+          mkdir -p "$RUNNER_TEMP/doongi-ipa/Payload" dist
+          ditto "$app" "$RUNNER_TEMP/doongi-ipa/Payload/Runner.app"
+          ipa="dist/doongi-$version-unsigned.ipa"
+          ditto -c -k --keepParent "$RUNNER_TEMP/doongi-ipa/Payload" "$ipa"
+          unzip -tq "$ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doongi-iphone-unsigned
+          path: dist/doongi-*-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
