@@ -35,8 +35,15 @@ jobs:
           git clone --depth 1 --single-branch --branch "$FLUTTER_VERSION" \
             https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-          "$RUNNER_TEMP/flutter/bin/flutter" config --no-analytics
-          "$RUNNER_TEMP/flutter/bin/flutter" --version
+          flutter_bin="$RUNNER_TEMP/flutter/bin/flutter"
+          if ! curl --fail --silent --show-error --head --connect-timeout 10 --max-time 15 \
+            https://storage.googleapis.com/flutter_infra_release/releases/releases_macos.json >/dev/null; then
+            export FLUTTER_STORAGE_BASE_URL=https://pub.myket.ir
+            echo "FLUTTER_STORAGE_BASE_URL=$FLUTTER_STORAGE_BASE_URL" >> "$GITHUB_ENV"
+          fi
+          "$flutter_bin" config --no-analytics
+          "$flutter_bin" --version
+          "$flutter_bin" precache --ios --macos
 
       - name: Check the shared app
         shell: bash
