@@ -181,6 +181,13 @@ void main() {
     final repository = LedgerRepository(database);
     await openApp(tester, makeContainer(repository));
 
+    await tap(
+      tester,
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.groups_outlined),
+      ),
+    );
     await tap(tester, find.text(fa('newGroup')));
     await tester.enterText(find.byType(TextField).first, 'سفر دوستانه');
     await tap(tester, find.text(fa('save')));
