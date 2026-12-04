@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build-iphone:
-    runs-on: macos-26
+    runs-on: macos-15
     timeout-minutes: 35
     env:
       FLUTTER_VERSION: '3.50.0'
@@ -29,6 +29,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
           git clone --depth 1 --single-branch --branch "$FLUTTER_VERSION" \
             https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
