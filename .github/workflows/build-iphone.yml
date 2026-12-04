@@ -67,7 +67,7 @@ jobs:
           test -f "$app/Info.plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$app/Info.plist")" = "iPhoneOS"
           executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")"
-          xcrun lipo -verify_arch arm64 "$app/$executable"
+          xcrun lipo "$app/$executable" -verify_arch arm64
           version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")"
           mkdir -p "$RUNNER_TEMP/doongi-ipa/Payload" dist
           ditto "$app" "$RUNNER_TEMP/doongi-ipa/Payload/Runner.app"
