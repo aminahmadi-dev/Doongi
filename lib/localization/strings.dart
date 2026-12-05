@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
+import 'persian_date.dart';
+
 class Strings {
   const Strings(this.locale);
   final Locale locale;
@@ -19,7 +21,8 @@ class Strings {
     return locale.languageCode == 'fa' ? pair!.$2 : pair!.$1;
   }
 
-  String get groupSeparator => locale.languageCode == 'fa' ? '٬' : ',';
+  bool get isPersian => locale.languageCode == 'fa';
+  String get groupSeparator => isPersian ? '٬' : ',';
 
   String memberName(String name, {required bool removed}) =>
       removed ? "$name (${call('removedMember')})" : name;
@@ -39,9 +42,12 @@ class Strings {
     return '$value $unit';
   }
 
-  String date(int timestamp) => DateFormat.yMMMd(
-    locale.languageCode,
-  ).format(DateTime.fromMillisecondsSinceEpoch(timestamp));
+  String date(int timestamp) {
+    final date = DateTime.fromMillisecondsSinceEpoch(timestamp);
+    return isPersian
+        ? formatPersianDate(date)
+        : DateFormat.yMMMd(locale.languageCode).format(date);
+  }
 
   static const _text = <String, (String, String)>{
     'app': ("Doongi", "دونگی"),

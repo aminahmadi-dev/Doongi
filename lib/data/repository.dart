@@ -593,6 +593,7 @@ class LedgerRepository {
     ],
     String Function(String name, bool removed)? payerLabel,
     String Function(String method)? methodLabel,
+    String Function(DateTime date)? dateLabel,
   }) async {
     String cell(String value) {
       final safe = RegExp(r'^\s*[=+@\-\t\r]').hasMatch(value)
@@ -616,7 +617,10 @@ class LedgerRepository {
       output
         ..write(
           [
-            cell("${date.year}-${two(date.month)}-${two(date.day)}"),
+            cell(
+              dateLabel?.call(date) ??
+                  "${date.year}-${two(date.month)}-${two(date.day)}",
+            ),
             cell("${two(date.hour)}:${two(date.minute)}"),
             cell(expense['group_name'] as String),
             cell(expense['title'] as String),

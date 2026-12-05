@@ -7,6 +7,7 @@ import '../domain/ledger.dart';
 import '../localization/strings.dart';
 import 'common.dart';
 import 'money_input.dart';
+import 'persian_calendar_delegate.dart';
 
 Future<void> openExpenseEditor(
   BuildContext context,
@@ -276,12 +277,22 @@ class _ExpenseEditorState extends ConsumerState<ExpenseEditor> {
             icon: const Icon(Icons.calendar_month_outlined),
             label: Text(s.date(date)),
             onPressed: () async {
+              final firstDate = DateTime(1900);
+              final lastDate = DateTime(2200);
+              final currentDate = DateTime.fromMillisecondsSinceEpoch(date);
               final picked = await showDatePicker(
                 context: context,
-                initialDate: DateTime.fromMillisecondsSinceEpoch(date),
-                firstDate: DateTime(1900),
-                lastDate: DateTime(2200),
+                initialDate: currentDate.isBefore(firstDate)
+                    ? firstDate
+                    : currentDate.isAfter(lastDate)
+                    ? lastDate
+                    : currentDate,
+                firstDate: firstDate,
+                lastDate: lastDate,
                 helpText: s('date'),
+                calendarDelegate: s.isPersian
+                    ? const PersianCalendarDelegate()
+                    : const GregorianCalendarDelegate(),
               );
               if (picked != null && mounted) {
                 setState(() => date = picked.millisecondsSinceEpoch);

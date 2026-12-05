@@ -653,6 +653,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.1.0"
+  shamsi_date:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: b93c9e7ee0ae6eda0c4653618537601767801450
+      resolved-ref: b93c9e7ee0ae6eda0c4653618537601767801450
+      url: "https://github.com/FatulM/shamsi_date.git"
+    source: git
+    version: "1.1.1"
   sky_engine:
     dependency: transitive
     description: flutter

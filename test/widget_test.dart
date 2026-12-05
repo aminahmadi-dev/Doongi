@@ -205,10 +205,36 @@ void main() {
       tester.widget<TextField>(find.byType(TextField).at(1)).controller!.text,
       '۱۲۰٬۰۰۰',
     );
+    await tap(tester, find.byIcon(Icons.calendar_month_outlined));
+    final picker = find.byType(DatePickerDialog);
+    expect(find.byType(CalendarDatePicker), findsOneWidget);
+    final ok = MaterialLocalizations.of(tester.element(picker)).okButtonLabel;
+    await tap(tester, find.byIcon(Icons.edit_outlined));
+    final dateInput = find.descendant(
+      of: picker,
+      matching: find.byType(TextField),
+    );
+    final confirm = find.descendant(of: picker, matching: find.text(ok));
+    await tester.enterText(dateInput, '۱۴۰۴/۱۲/۳۰');
+    await tap(tester, confirm);
+    expect(picker, findsOneWidget);
+    await tester.enterText(dateInput, '۱۴۰۳/۱۲/۳۰');
+    await tap(tester, confirm);
+    expect(picker, findsNothing);
+    expect(find.text('۳۰ اسفند ۱۴۰۳'), findsOneWidget);
     await tap(tester, find.text(fa('save')));
     await tap(tester, find.text('شام'));
     expect(find.text(fa('expenseDetails')), findsOneWidget);
     expect(find.text(fa.money(60000)), findsNWidgets(2));
+    expect(find.text('۳۰ اسفند ۱۴۰۳'), findsOneWidget);
+    final expenses = await tester.runAsync(() async {
+      final id = (await repository.groups()).single['id'] as int;
+      return repository.expenses(id);
+    });
+    expect(
+      expenses!.single['created'],
+      DateTime(2025, 3, 20).millisecondsSinceEpoch,
+    );
     await tap(
       tester,
       find.descendant(
@@ -381,7 +407,7 @@ void main() {
       payer: payer,
       method: SplitMethod.equal,
       inputs: {payer: 1},
-      date: 0,
+      date: DateTime(2025, 3, 21).millisecondsSinceEpoch,
     );
     final otherPayer = (await repository.members(second)).first['id'] as int;
     await repository.saveExpense(
@@ -444,6 +470,7 @@ void main() {
     await tap(tester, find.text(fa('exportCsv')));
     await tap(tester, find.text(fa('exportJson')));
     expect(shared.map((payload) => payload['format']), ['csv', 'groupJson']);
+    expect(shared.first['content'], contains('۱۴۰۴/۰۱/۰۱'));
     for (final payload in shared) {
       expect(payload['content'], contains('هزینهٔ اول'));
       expect(payload['content'], isNot(contains('هزینهٔ دوم')));

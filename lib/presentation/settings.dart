@@ -12,6 +12,7 @@ import '../application/state.dart';
 import '../billing/billing.dart';
 import '../data/repository.dart';
 import '../domain/ledger.dart';
+import '../localization/persian_date.dart';
 import '../localization/strings.dart';
 import '../notifications/reminders.dart';
 import '../platform/android_local.dart';
@@ -391,6 +392,9 @@ class _ExpenseExportPageState extends ConsumerState<ExpenseExportPage> {
               headers: headers.map(s.call).toList(),
               payerLabel: (name, removed) => payer(s, name, removed),
               methodLabel: s.call,
+              dateLabel: s.isPersian
+                  ? (date) => formatPersianDate(date, compact: true)
+                  : null,
             )
           : await repository.groupReport(groups, selfName: s('you'));
       if (anchor.mounted) await shareReportFile(anchor, content, format);
