@@ -297,7 +297,12 @@ void main() {
     test('JSON round trip and tampered backup rollback', () async {
       await add(100);
       await repository.saveProfile('آزاده', '09123456789', null);
-      await repository.savePreferences('fa', 'dark', true, false);
+      await repository.savePreferences(
+        'fa',
+        'dark',
+        settlement: true,
+        settlementMinute: 1215,
+      );
       final original = await repository.backup();
       final document = jsonDecode(original) as Map<String, dynamic>;
       (document['allocations'] as List).first['amount'] = 1;
@@ -314,7 +319,7 @@ void main() {
   });
 
   test(
-    'version 3 migration makes existing members reusable and defaults reminder times',
+    'version 3 migration makes existing members reusable and defaults reminders to off',
     () async {
       final database = DoongiDatabase(
         NativeDatabase.memory(
@@ -337,8 +342,8 @@ void main() {
       addTearDown(database.close);
       final repository = LedgerRepository(database);
       final state = await repository.settings();
-      expect(state['expense_minute'], defaultReminderMinute);
       expect(state['settlement_minute'], defaultReminderMinute);
+      expect(state['settlement_reminder'], 0);
       final history = (await repository.savedMembers()).single;
       expect(history['name'], 'Friend');
       expect((await repository.members(1)).last['saved_id'], history['id']);

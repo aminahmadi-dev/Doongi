@@ -1,15 +1,17 @@
+import 'dart:io';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import '../domain/ledger.dart';
 import '../localization/strings.dart';
 import '../platform/android_local.dart';
 
 class Reminders {
   Reminders._();
   static final instance = Reminders._();
+  static const _settlementId = 2;
   final _plugin = FlutterLocalNotificationsPlugin();
   Future<void>? _initialization;
 
@@ -56,97 +58,71 @@ class Reminders {
 
   Future<void> sync(
     Strings strings, {
-    required bool expense,
-    required bool settlement,
-    int expenseMinute = defaultReminderMinute,
-    int settlementMinute = defaultReminderMinute,
+    required bool enabled,
+    required int minute,
   }) async {
+    final title = strings('settlementReminder');
+    final body = strings('settlementNotice');
+    final channel = strings('notifications');
     if (useAndroidLocal) {
       await AndroidLocal.channel.invokeMethod<void>('syncReminders', [
-        if (expense)
+        if (enabled)
           {
-            'id': 1,
-            'minute': expenseMinute,
-            'title': strings('expenseReminder'),
-            'body': strings('expenseNotice'),
-            'channel': strings('notifications'),
-          },
-        if (settlement)
-          {
-            'id': 2,
-            'minute': settlementMinute,
-            'title': strings('settlementReminder'),
-            'body': strings('settlementNotice'),
-            'channel': strings('notifications'),
+            'id': _settlementId,
+            'minute': minute,
+            'title': title,
+            'body': body,
+            'channel': channel,
           },
       ]);
       return;
     }
 
     await (_initialization ??= _initialize());
-    await _plugin.cancel(1);
-    await _plugin.cancel(2);
-    if (!expense && !settlement) return;
+    if (!enabled) {
+      await _plugin.cancel(_settlementId);
+      return;
+    }
     final zone = await FlutterTimezone.getLocalTimezone();
     final location = tz.getLocation(zone.identifier);
     final now = tz.TZDateTime.now(location);
-    tz.TZDateTime next(int minute) {
-      final today = tz.TZDateTime(
-        location,
-        now.year,
-        now.month,
-        now.day,
-        minute ~/ 60,
-        minute % 60,
-      );
-      return today.isAfter(now)
-          ? today
-          : tz.TZDateTime(
-              location,
-              now.year,
-              now.month,
-              now.day + 1,
-              minute ~/ 60,
-              minute % 60,
-            );
-    }
-
-    if (expense) {
-      await _schedule(
-        1,
-        strings('expenseReminder'),
-        strings('expenseNotice'),
-        next(expenseMinute),
-        strings('notifications'),
-      );
-    }
-    if (settlement) {
-      await _schedule(
-        2,
-        strings('settlementReminder'),
-        strings('settlementNotice'),
-        next(settlementMinute),
-        strings('notifications'),
-      );
-    }
+    final hour = minute ~/ 60;
+    final minuteOfHour = minute % 60;
+    final today = tz.TZDateTime(
+      location,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minuteOfHour,
+    );
+    final next = today.isAfter(now)
+        ? today
+        : tz.TZDateTime(
+            location,
+            now.year,
+            now.month,
+            now.day + 1,
+            hour,
+            minuteOfHour,
+          );
+    await _plugin.zonedSchedule(
+      _settlementId,
+      title,
+      body,
+      next,
+      NotificationDetails(
+        android: AndroidNotificationDetails('doongi_reminders', channel),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
   }
 
-  Future<void> _schedule(
-    int id,
-    String title,
-    String body,
-    tz.TZDateTime date,
-    String channel,
-  ) => _plugin.zonedSchedule(
-    id,
-    title,
-    body,
-    date,
-    NotificationDetails(
-      android: AndroidNotificationDetails('doongi_reminders', channel),
-      iOS: const DarwinNotificationDetails(),
-    ),
-    androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-    matchDateTimeComponents: DateTimeComponents.time,
-  );
+  Future<void> cancelLegacyExpense() async {
+    if (useAndroidLocal || !(Platform.isAndroid || Platform.isIOS)) return;
+    await (_initialization ??= _initialize());
+    await _plugin.cancel(1);
+  }
 }

@@ -61,15 +61,10 @@ class Strings {
       "می‌دانم که این حذف قابل بازگشت نیست.",
     ),
     'confirmGroupDeletion': ("Delete permanently", "حذف برای همیشه"),
-    'expenseReminderDetail': (
-      "A daily prompt to log any shared expenses you paid.",
-      "هر روز یادآوری می‌کند هزینه‌های مشترکی را که پرداخت کرده‌اید ثبت کنید.",
-    ),
     'settlementReminderDetail': (
       "A daily prompt to review who owes whom and record any payments you made.",
       "هر روز یادآوری می‌کند طلب‌ها و بدهی‌ها را بررسی کنید و پرداخت‌های انجام‌شده را ثبت کنید.",
     ),
-    'expenseReminderTime': ("Expense reminder time", "ساعت یادآوری ثبت هزینه"),
     'settlementReminderTime': (
       "Settlement reminder time",
       "ساعت یادآوری تسویه",
@@ -115,13 +110,10 @@ class Strings {
       "Open Settlement history inside the group. Each entry shows the payer, recipient, date and amount. Tap delete if you need to remove an incorrect settlement.",
       "در گروه به تب «تاریخچهٔ تسویه» بروید. هر ردیف پرداخت‌کننده، دریافت‌کننده، مبلغ و تاریخ را نشان می‌دهد. برای برداشتن یک تسویهٔ اشتباهی، دکمهٔ حذف همان ردیف را بزنید.",
     ),
-    'guideReminders': (
-      "Choose reminder times",
-      "ساعت یادآوری‌ها را تنظیم کنید",
-    ),
+    'guideReminders': ("Set a daily reminder", "یادآوری روزانه را تنظیم کنید"),
     'guideRemindersBody': (
-      "In Settings, turn on expense logging or settlement review. Tap the corresponding time below the switches to choose when it repeats daily.",
-      "در تنظیمات، یادآوری ثبت هزینه یا مرور تسویه را روشن کنید. زیر کلیدها، ساعت مربوط به هر کدام را بزنید و زمان روزانهٔ دلخواه را انتخاب کنید.",
+      "The settlement reminder starts off. Turn it on in Settings and choose when it repeats each day.",
+      "یادآوری تسویه پیش‌فرض خاموش است. برای فعال‌کردن آن به تنظیمات بروید و ساعت دلخواه را انتخاب کنید.",
     ),
     'guideBackup': (
       "Back up and restore",
@@ -324,20 +316,18 @@ class Strings {
     'restored': ("Backup restored.", "نسخهٔ پشتیبان بازیابی شد."),
     'reportsTitle': ("Spending by group", "هزینه‌ها به تفکیک گروه"),
     'total': ("Total spending", "مجموع هزینه‌ها"),
-    'notifications': ("Reminders", "یادآوری‌ها"),
-    'expenseReminder': ("Daily expense reminder", "یادآوری روزانهٔ هزینه‌ها"),
-    'settlementReminder': ("Daily settlement review", "مرور روزانهٔ تسویه‌ها"),
+    'notifications': ("Reminder", "یادآوری"),
+    'settlementReminder': (
+      "Daily settlement reminder",
+      "یادآوری روزانهٔ تسویه‌ها",
+    ),
     'iosReminderNote': (
-      "Each reminder repeats daily at its own local time.",
-      "هر یادآوری هر روز در ساعت محلی خودش تکرار می‌شود.",
+      "When enabled, the reminder repeats daily at the chosen local time.",
+      "پس از فعال‌سازی، اعلان هر روز در ساعت انتخاب‌شده تکرار می‌شود.",
     ),
     'reminderNote': (
-      "Each reminder repeats daily at its own local time. Android may deliver it later to save battery.",
-      "هر یادآوری هر روز در ساعت محلی خودش تکرار می‌شود. اندروید ممکن است برای صرفه‌جویی در باتری اعلان را با تأخیر نمایش دهد.",
-    ),
-    'expenseNotice': (
-      "Take a moment to record any new shared expenses.",
-      "اگر هزینهٔ مشترک تازه‌ای دارید، آن را ثبت کنید.",
+      "When enabled, the reminder repeats daily. Android may delay the notification to save battery.",
+      "پس از فعال‌سازی، اعلان هر روز تکرار می‌شود. اندروید ممکن است برای صرفه‌جویی در باتری آن را با تأخیر نمایش دهد.",
     ),
     'settlementNotice': (
       "Review your group balances and any pending payments.",

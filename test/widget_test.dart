@@ -61,7 +61,7 @@ void main() {
     expect(find.text(fa('overview')), findsOneWidget);
 
     await tester.runAsync(() async {
-      await repository.savePreferences('en', 'system', false, false);
+      await repository.savePreferences('en', 'system', settlement: false);
       container.invalidate(ledgerProvider);
       await container.read(ledgerProvider.future);
     });
@@ -477,7 +477,7 @@ void main() {
     }
   }, skip: !useAndroidLocal);
 
-  testWidgets('the notification switches send separate daily schedules', (
+  testWidgets('one daily reminder is scheduled only after enabling it', (
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(440, 1000));
@@ -486,11 +486,16 @@ void main() {
     addTearDown(database.close);
     final repository = LedgerRepository(database);
     final messenger = tester.binding.defaultBinaryMessenger;
-    List? schedule;
+    final schedules = <List>[];
+    var permissionGranted = false;
+    var permissionRequests = 0;
     messenger.setMockMethodCallHandler(AndroidLocal.channel, (call) async {
-      if (call.method == 'requestNotifications') return true;
+      if (call.method == 'requestNotifications') {
+        permissionRequests++;
+        return permissionGranted;
+      }
       expect(call.method, 'syncReminders');
-      schedule = call.arguments as List;
+      schedules.add(call.arguments as List);
       return null;
     });
     addTearDown(
@@ -498,11 +503,16 @@ void main() {
     );
     await openApp(tester, makeContainer(repository));
     await tap(tester, find.byIcon(Icons.settings_outlined));
-    expect(find.text(fa('expenseReminderDetail')), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsOneWidget);
     expect(find.text(fa('settlementReminderDetail')), findsOneWidget);
+    final toggle = find.widgetWithText(
+      SwitchListTile,
+      fa('settlementReminder'),
+    );
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
 
-    Future<void> choose(String key, String hour, String minute) async {
-      await tap(tester, find.text(fa(key)));
+    Future<void> choose(String hour, String minute) async {
+      await tap(tester, find.text(fa('settlementReminderTime')));
       final dialog = find.byType(TimePickerDialog);
       await tap(
         tester,
@@ -521,20 +531,30 @@ void main() {
       await tap(tester, find.descendant(of: dialog, matching: find.text(ok)));
     }
 
-    await choose('expenseReminderTime', '12', '30');
-    await choose('settlementReminderTime', '20', '15');
-    await tap(
-      tester,
-      find.widgetWithText(SwitchListTile, fa('expenseReminder')),
-    );
-    await tap(
-      tester,
-      find.widgetWithText(SwitchListTile, fa('settlementReminder')),
-    );
-    final configuration = await tester.runAsync(repository.settings);
-    expect(configuration!['expense_minute'], 750);
+    await choose('12', '30');
+    expect(schedules, isEmpty);
+    expect(permissionRequests, 0);
+    await tap(tester, toggle);
+    expect(permissionRequests, 1);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    expect(schedules, isEmpty);
+
+    permissionGranted = true;
+    await tap(tester, toggle);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    expect(schedules.single.single['id'], 2);
+    expect(schedules.single.single['minute'], 750);
+    await choose('20', '15');
+    expect(schedules.last.single['minute'], 1215);
+    expect(permissionRequests, 2);
+
+    await tap(tester, toggle);
+    expect(schedules, hasLength(3));
+    expect(schedules.last, isEmpty);
+    final configuration = (await tester.runAsync(repository.settings))!;
     expect(configuration['settlement_minute'], 1215);
-    expect(schedule!.map((item) => item['minute']), [750, 1215]);
+    expect(configuration['settlement_reminder'], 0);
+    expect(configuration['expense_reminder'], 0);
   }, skip: !useAndroidLocal);
 
   testWidgets('Android database bridge retries and preserves existing data', (

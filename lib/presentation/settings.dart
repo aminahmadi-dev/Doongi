@@ -44,19 +44,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     RecordRow row, {
     String? language,
     String? theme,
-    bool? expense,
     bool? settlement,
-    int? expenseMinute,
     int? settlementMinute,
   }) => run(() async {
     final code = language ?? row['language'] as String?;
     final appearance = theme ?? row['theme'] as String;
-    final expenseOn = expense ?? row['expense_reminder'] == 1;
     final settlementOn = settlement ?? row['settlement_reminder'] == 1;
-    final expenseTime = expenseMinute ?? row['expense_minute'] as int;
     final settlementTime = settlementMinute ?? row['settlement_minute'] as int;
-    if ((expense == true || settlement == true) &&
-        !await Reminders.instance.requestPermission()) {
+    if (settlement == true && !await Reminders.instance.requestPermission()) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -65,17 +60,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       return;
     }
     if (!mounted) return;
-    if (language != null && (expenseOn || settlementOn) ||
-        expense != null ||
-        settlement != null ||
-        (expenseMinute != null && expenseOn) ||
-        (settlementMinute != null && settlementOn)) {
+    if (settlement != null ||
+        (settlementOn && (language != null || settlementMinute != null))) {
       await Reminders.instance.sync(
         Strings(Locale(code ?? Strings.defaultLanguage)),
-        expense: expenseOn,
-        settlement: settlementOn,
-        expenseMinute: expenseTime,
-        settlementMinute: settlementTime,
+        enabled: settlementOn,
+        minute: settlementTime,
       );
     }
     await ref
@@ -83,23 +73,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         .savePreferences(
           code,
           appearance,
-          expenseOn,
-          settlementOn,
-          expenseMinute: expenseTime,
+          settlement: settlementOn,
           settlementMinute: settlementTime,
         );
     if (mounted) ref.invalidate(ledgerProvider);
   });
 
-  Future<void> pickReminderTime(RecordRow row, {required bool expense}) async {
-    final initial =
-        row[expense ? 'expense_minute' : 'settlement_minute'] as int;
+  Future<void> pickReminderTime(RecordRow row) async {
+    final initial = row['settlement_minute'] as int;
     final picked = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: initial ~/ 60, minute: initial % 60),
-      helpText: context.strings(
-        expense ? 'expenseReminderTime' : 'settlementReminderTime',
-      ),
+      helpText: context.strings('settlementReminderTime'),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
         child: child!,
@@ -107,11 +92,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     );
     if (picked == null || !mounted) return;
     final minutes = picked.hour * 60 + picked.minute;
-    await preferences(
-      row,
-      expenseMinute: expense ? minutes : null,
-      settlementMinute: expense ? null : minutes,
-    );
+    await preferences(row, settlementMinute: minutes);
   }
 
   Future<void> shareBackup(BuildContext anchor) => run(() async {
@@ -148,10 +129,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final code = state['language'] as String? ?? Strings.defaultLanguage;
     await Reminders.instance.sync(
       Strings(Locale(code)),
-      expense: state['expense_reminder'] == 1,
-      settlement: state['settlement_reminder'] == 1,
-      expenseMinute: state['expense_minute'] as int,
-      settlementMinute: state['settlement_minute'] as int,
+      enabled: state['settlement_reminder'] == 1,
+      minute: state['settlement_minute'] as int,
     );
   });
 
@@ -211,14 +190,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           child: Column(
             children: [
               SwitchListTile(
-                title: Text(s('expenseReminder')),
-                subtitle: Text(s('expenseReminderDetail')),
-                value: row['expense_reminder'] == 1,
-                onChanged: busy
-                    ? null
-                    : (value) => preferences(row, expense: value),
-              ),
-              SwitchListTile(
                 title: Text(s('settlementReminder')),
                 subtitle: Text(s('settlementReminderDetail')),
                 value: row['settlement_reminder'] == 1,
@@ -227,25 +198,13 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     : (value) => preferences(row, settlement: value),
               ),
               const Divider(),
-              for (final expense in [true, false])
-                ListTile(
-                  enabled: !busy,
-                  leading: const Icon(Icons.schedule_outlined),
-                  title: Text(
-                    s(
-                      expense
-                          ? 'expenseReminderTime'
-                          : 'settlementReminderTime',
-                    ),
-                  ),
-                  trailing: Text(
-                    s.clock(
-                      row[expense ? 'expense_minute' : 'settlement_minute']
-                          as int,
-                    ),
-                  ),
-                  onTap: () => pickReminderTime(row, expense: expense),
-                ),
+              ListTile(
+                enabled: !busy,
+                leading: const Icon(Icons.schedule_outlined),
+                title: Text(s('settlementReminderTime')),
+                trailing: Text(s.clock(row['settlement_minute'] as int)),
+                onTap: () => pickReminderTime(row),
+              ),
             ],
           ),
         ),

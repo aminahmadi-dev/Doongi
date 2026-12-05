@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
@@ -9,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import '../application/state.dart';
 import '../billing/billing.dart';
 import '../localization/strings.dart';
+import '../notifications/reminders.dart';
 import 'dashboard.dart';
 import 'groups.dart';
 import 'guide.dart';
@@ -87,6 +90,11 @@ class _DoongiAppState extends ConsumerState<DoongiApp> {
     super.initState();
     _lifecycle = AppLifecycleListener(
       onResume: () => ref.invalidate(offerProvider),
+    );
+    unawaited(
+      Reminders.instance.cancelLegacyExpense().catchError((Object error) {
+        debugPrint('Could not remove old expense reminder: $error');
+      }),
     );
   }
 

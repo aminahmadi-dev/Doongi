@@ -43,23 +43,14 @@ class LedgerRepository {
 
   Future<void> savePreferences(
     String? language,
-    String theme,
-    bool expense,
-    bool settlement, {
-    int? expenseMinute,
+    String theme, {
+    required bool settlement,
     int? settlementMinute,
   }) => db.customStatement(
-    '''UPDATE settings SET language=?,theme=?,expense_reminder=?,settlement_reminder=?,
-    expense_minute=COALESCE(?,expense_minute),settlement_minute=COALESCE(?,settlement_minute)
+    '''UPDATE settings SET language=?,theme=?,expense_reminder=0,settlement_reminder=?,
+    settlement_minute=COALESCE(?,settlement_minute)
     WHERE id=1''',
-    [
-      language,
-      theme,
-      expense ? 1 : 0,
-      settlement ? 1 : 0,
-      expenseMinute,
-      settlementMinute,
-    ],
+    [language, theme, settlement ? 1 : 0, settlementMinute],
   );
 
   static int now() => DateTime.now().millisecondsSinceEpoch;
