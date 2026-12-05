@@ -388,94 +388,123 @@ void main() {
     skip: !useAndroidLocal,
   );
 
-  testWidgets('select a group before sharing CSV or JSON, and reuse a member', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(440, 1000));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final database = DoongiDatabase(NativeDatabase.memory());
-    addTearDown(database.close);
-    final repository = LedgerRepository(database);
-    final first = await repository.saveGroup(null, 'سفر یک', '', 0);
-    final second = await repository.saveGroup(null, 'سفر دو', '', 0);
-    await repository.saveMember(first, null, 'رها');
-    final payer = (await repository.members(first)).first['id'] as int;
-    await repository.saveExpense(
-      group: first,
-      title: 'هزینهٔ اول',
-      amount: 2020,
-      payer: payer,
-      method: SplitMethod.equal,
-      inputs: {payer: 1},
-      date: DateTime(2025, 3, 21).millisecondsSinceEpoch,
-    );
-    final otherPayer = (await repository.members(second)).first['id'] as int;
-    await repository.saveExpense(
-      group: second,
-      title: 'هزینهٔ دوم',
-      amount: 4040,
-      payer: otherPayer,
-      method: SplitMethod.equal,
-      inputs: {otherPayer: 1},
-      date: 0,
-    );
-    final messenger = tester.binding.defaultBinaryMessenger;
-    final shared = <Map>[];
-    messenger.setMockMethodCallHandler(AndroidLocal.channel, (call) async {
-      expect(call.method, 'share');
-      shared.add(call.arguments as Map);
-      return null;
-    });
-    addTearDown(
-      () => messenger.setMockMethodCallHandler(AndroidLocal.channel, null),
-    );
-    await openApp(tester, makeContainer(repository));
-
-    await tap(tester, find.text('سفر دو'));
-    await tap(tester, find.widgetWithText(Tab, fa('members')));
-    await tap(tester, find.text(fa('addMember')));
-    await tap(tester, find.text(fa('savedMembers')));
-    await tap(tester, find.widgetWithText(ListTile, 'رها'));
-    await tap(tester, find.text(fa('save')));
-    expect(find.text('رها'), findsOneWidget);
-    await tap(tester, find.text(fa('addMember')));
-    await tap(tester, find.text(fa('savedMembers')));
-    await tap(tester, find.byTooltip(fa('deleteSavedMember')));
-    expect(find.text(fa('noSavedMembers')), findsOneWidget);
-    await tap(tester, find.widgetWithText(TextButton, fa('cancel')).last);
-    await tap(tester, find.widgetWithText(TextButton, fa('cancel')));
-    expect(find.text('رها'), findsOneWidget);
-
-    await tap(tester, find.byIcon(Icons.settings_outlined));
-    final exportLink = find.text(fa('exportReport'));
-    if (exportLink.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        exportLink,
-        150,
-        scrollable: find.byType(Scrollable).first,
+  testWidgets(
+    'select a group before sharing CSV, JSON, or PDF and reuse a member',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(440, 1000));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final database = DoongiDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final repository = LedgerRepository(database);
+      final first = await repository.saveGroup(null, 'سفر یک', '', 0);
+      final second = await repository.saveGroup(null, 'سفر دو', '', 0);
+      await repository.saveMember(first, null, 'رها');
+      final payer = (await repository.members(first)).first['id'] as int;
+      await repository.saveExpense(
+        group: first,
+        title: 'هزینهٔ اول',
+        amount: 2020,
+        payer: payer,
+        method: SplitMethod.equal,
+        inputs: {payer: 1},
+        date: DateTime(2025, 3, 21).millisecondsSinceEpoch,
       );
-    }
-    await tap(tester, exportLink);
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, fa('exportCsv')),
-          )
-          .onPressed,
-      isNull,
-    );
-    await tap(tester, find.widgetWithText(CheckboxListTile, 'سفر یک'));
-    expect(find.text('هزینهٔ اول'), findsOneWidget);
-    expect(find.text('هزینهٔ دوم'), findsNothing);
-    await tap(tester, find.text(fa('exportCsv')));
-    await tap(tester, find.text(fa('exportJson')));
-    expect(shared.map((payload) => payload['format']), ['csv', 'groupJson']);
-    expect(shared.first['content'], contains('۱۴۰۴/۰۱/۰۱'));
-    for (final payload in shared) {
-      expect(payload['content'], contains('هزینهٔ اول'));
-      expect(payload['content'], isNot(contains('هزینهٔ دوم')));
-    }
-  }, skip: !useAndroidLocal);
+      final otherPayer = (await repository.members(second)).first['id'] as int;
+      await repository.saveExpense(
+        group: second,
+        title: 'هزینهٔ دوم',
+        amount: 4040,
+        payer: otherPayer,
+        method: SplitMethod.equal,
+        inputs: {otherPayer: 1},
+        date: 0,
+      );
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final shared = <Map>[];
+      messenger.setMockMethodCallHandler(AndroidLocal.channel, (call) async {
+        expect(call.method, 'share');
+        final payload = call.arguments as Map;
+        shared.add(payload);
+        return null;
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(AndroidLocal.channel, null),
+      );
+      await openApp(tester, makeContainer(repository));
+
+      await tap(tester, find.text('سفر دو'));
+      await tap(tester, find.widgetWithText(Tab, fa('members')));
+      await tap(tester, find.text(fa('addMember')));
+      await tap(tester, find.text(fa('savedMembers')));
+      await tap(tester, find.widgetWithText(ListTile, 'رها'));
+      await tap(tester, find.text(fa('save')));
+      expect(find.text('رها'), findsOneWidget);
+      await tap(tester, find.text(fa('addMember')));
+      await tap(tester, find.text(fa('savedMembers')));
+      await tap(tester, find.byTooltip(fa('deleteSavedMember')));
+      expect(find.text(fa('noSavedMembers')), findsOneWidget);
+      await tap(tester, find.widgetWithText(TextButton, fa('cancel')).last);
+      await tap(tester, find.widgetWithText(TextButton, fa('cancel')));
+      expect(find.text('رها'), findsOneWidget);
+
+      await tap(tester, find.byIcon(Icons.settings_outlined));
+      final exportLink = find.text(fa('exportReport'));
+      if (exportLink.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(
+          exportLink,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+      }
+      await tap(tester, exportLink);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, fa('exportCsv')),
+            )
+            .onPressed,
+        isNull,
+      );
+      final pdfButton = find.widgetWithText(OutlinedButton, fa('exportPdf'));
+      expect(tester.widget<OutlinedButton>(pdfButton).onPressed, isNull);
+      await tap(tester, find.widgetWithText(CheckboxListTile, 'سفر یک'));
+      expect(find.text('هزینهٔ اول'), findsOneWidget);
+      expect(find.text('هزینهٔ دوم'), findsNothing);
+      await tap(tester, find.text(fa('exportCsv')));
+      await tap(tester, find.text(fa('exportJson')));
+      expect(shared.map((payload) => payload['format']), ['csv', 'groupJson']);
+      expect(
+        utf8.decode(shared.first['content'] as List<int>),
+        contains('۱۴۰۴/۰۱/۰۱'),
+      );
+      for (final payload in shared) {
+        final content = utf8.decode(payload['content'] as List<int>);
+        expect(content, contains('هزینهٔ اول'));
+        expect(content, isNot(contains('هزینهٔ دوم')));
+      }
+      await tester.ensureVisible(pdfButton);
+      await tester.pumpAndSettle();
+      await tester.tap(pdfButton);
+      // Let the native rasterizer finish and pump its callbacks in the test zone.
+      for (var frame = 0; frame < 250 && shared.length < 3; frame++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(shared.map((payload) => payload['format']), [
+        'csv',
+        'groupJson',
+        'pdf',
+      ]);
+      final pdf = latin1.decode(shared.last['content'] as List<int>);
+      expect(pdf, startsWith('%PDF-1.4'));
+      expect(pdf, contains('/Count 1'));
+      expect(pdf, endsWith('%%EOF\n'));
+    },
+    skip: !useAndroidLocal,
+  );
 
   testWidgets('one daily reminder is scheduled only after enabling it', (
     tester,

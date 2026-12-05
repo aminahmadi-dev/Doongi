@@ -181,6 +181,10 @@ class GuidePage extends StatelessWidget {
                   avatar: const Icon(Icons.data_object),
                   label: Text(s('exportJson')),
                 ),
+                Chip(
+                  avatar: const Icon(Icons.picture_as_pdf_outlined),
+                  label: Text(s('exportPdf')),
+                ),
               ],
             ),
           ),

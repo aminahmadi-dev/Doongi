@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,7 @@ import '../notifications/reminders.dart';
 import '../platform/android_local.dart';
 import '../platform/gallery.dart';
 import 'common.dart';
+import 'group_report_pdf.dart';
 
 class SettingsPage extends ConsumerStatefulWidget {
   const SettingsPage({super.key});
@@ -98,7 +100,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   Future<void> shareBackup(BuildContext anchor) => run(() async {
     final content = await ref.read(repositoryProvider).backup();
     if (anchor.mounted) {
-      await shareReportFile(anchor, content, ExportFormat.backup);
+      await shareReportFile(anchor, utf8.encode(content), ExportFormat.backup);
     }
   });
 
@@ -278,6 +280,7 @@ class _AnnualPlanCard extends ConsumerWidget {
 enum ExportFormat {
   csv('csv', 'doongi-expenses.csv', 'text/csv'),
   groupJson('groupJson', 'doongi-group-report.json', 'application/json'),
+  pdf('pdf', 'doongi-group-report.pdf', 'application/pdf'),
   backup('json', 'doongi-backup.json', 'application/json');
 
   const ExportFormat(this.channelName, this.filename, this.mimeType);
@@ -286,7 +289,7 @@ enum ExportFormat {
 
 Future<void> shareReportFile(
   BuildContext anchor,
-  String content,
+  Uint8List content,
   ExportFormat format,
 ) async {
   if (useAndroidLocal) {
@@ -300,7 +303,7 @@ Future<void> shareReportFile(
     'doongi-export-',
   );
   final file = File('${directory.path}/${format.filename}');
-  await file.writeAsString(content, flush: true);
+  await file.writeAsBytes(content, flush: true);
   if (!anchor.mounted) return;
   final box = anchor.findRenderObject()! as RenderBox;
   await SharePlus.instance.share(
@@ -337,7 +340,7 @@ class _ExpenseExportPageState extends ConsumerState<ExpenseExportPage> {
 
   Future<void> share(
     BuildContext anchor,
-    Set<int> groups,
+    List<GroupSnapshot> groups,
     ExportFormat format,
   ) async {
     if (busy || groups.isEmpty) return;
@@ -345,17 +348,25 @@ class _ExpenseExportPageState extends ConsumerState<ExpenseExportPage> {
     setState(() => busy = true);
     try {
       final repository = ref.read(repositoryProvider);
-      final content = format == ExportFormat.csv
-          ? await repository.csv(
-              groupIds: groups,
-              headers: headers.map(s.call).toList(),
-              payerLabel: (name, removed) => payer(s, name, removed),
-              methodLabel: s.call,
-              dateLabel: s.isPersian
-                  ? (date) => formatPersianDate(date, compact: true)
-                  : null,
-            )
-          : await repository.groupReport(groups, selfName: s('you'));
+      final ids = groups.map((group) => group.id).toSet();
+      final content = switch (format) {
+        ExportFormat.csv => utf8.encode(
+          await repository.csv(
+            groupIds: ids,
+            headers: headers.map(s.call).toList(),
+            payerLabel: (name, removed) => payer(s, name, removed),
+            methodLabel: s.call,
+            dateLabel: s.isPersian
+                ? (date) => formatPersianDate(date, compact: true)
+                : null,
+          ),
+        ),
+        ExportFormat.groupJson => utf8.encode(
+          await repository.groupReport(ids, selfName: s('you')),
+        ),
+        ExportFormat.pdf => await buildGroupReportPdf(groups, s),
+        ExportFormat.backup => throw ArgumentError.value(format),
+      };
       if (anchor.mounted) await shareReportFile(anchor, content, format);
     } catch (error) {
       if (mounted) showError(context, error);
@@ -374,6 +385,9 @@ class _ExpenseExportPageState extends ConsumerState<ExpenseExportPage> {
         child: LoadLedger((ledger) {
           final all = ledger.groups.map((group) => group.id).toSet();
           final groups = selected.intersection(all);
+          final reportGroups = ledger.groups
+              .where((group) => groups.contains(group.id))
+              .toList();
           final expenses = ledger.activity
               .where((entry) => groups.contains(entry['group_id']))
               .toList();
@@ -475,16 +489,27 @@ class _ExpenseExportPageState extends ConsumerState<ExpenseExportPage> {
                     FilledButton.icon(
                       onPressed: busy || groups.isEmpty
                           ? null
-                          : () => share(anchor, groups, ExportFormat.csv),
+                          : () => share(anchor, reportGroups, ExportFormat.csv),
                       icon: const Icon(Icons.ios_share_outlined),
                       label: Text(s('exportCsv')),
                     ),
                     OutlinedButton.icon(
                       onPressed: busy || groups.isEmpty
                           ? null
-                          : () => share(anchor, groups, ExportFormat.groupJson),
+                          : () => share(
+                              anchor,
+                              reportGroups,
+                              ExportFormat.groupJson,
+                            ),
                       icon: const Icon(Icons.data_object),
                       label: Text(s('exportJson')),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: busy || groups.isEmpty
+                          ? null
+                          : () => share(anchor, reportGroups, ExportFormat.pdf),
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      label: Text(s('exportPdf')),
                     ),
                   ],
                 ),
