@@ -45,10 +45,6 @@ class Strings {
 
   static const _text = <String, (String, String)>{
     'app': ("Doongi", "دونگی"),
-    'forLeila': (
-      "I made this app just for my love, Leila. Nobody else gets to use it. My heart made the rules!",
-      "این نرم‌افزار فقط برای استفادهٔ شخصیِ عشقم لیلا ساخته شده و بقیه حق استفاده ندارن. این قانون رو خودِ قلبم تصویب کرده!",
-    ),
     'deleteGroup': ("Delete group", "حذف گروه"),
     'deleteGroupWarning': (
       "This permanently deletes this group, its members, expenses, balances and settlement history from this device.",

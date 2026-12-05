@@ -101,7 +101,6 @@ void main() {
       matching: find.byIcon(icon),
     );
     await openApp(tester, makeContainer(repository));
-    expect(find.text(fa('forLeila')), findsOneWidget);
     await tap(tester, nav(Icons.bar_chart));
     expect(find.text(fa.money(155000)), findsOneWidget);
     await tap(tester, nav(Icons.groups_outlined));

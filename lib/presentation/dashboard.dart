@@ -78,25 +78,6 @@ class Dashboard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          color: colors.tertiaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              spacing: 12,
-              children: [
-                Icon(Icons.favorite, color: colors.onTertiaryContainer),
-                Expanded(
-                  child: Text(
-                    s('forLeila'),
-                    style: TextStyle(color: colors.onTertiaryContainer),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
         if (ledger.settings['name'] == '')
           Padding(
             padding: const EdgeInsets.only(top: 12),
